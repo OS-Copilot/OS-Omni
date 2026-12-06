@@ -19,10 +19,11 @@ def test_photos_first_run_creates_the_exact_library_path_expected_by_evaluator()
         dismiss_prompts=True,
     )
 
-    create_index = script.index('buttonName in {"Create New...", "Create New…", "Create New"}')
+    create_index = script.index('buttonName in {"Create New...", "Create New…", "Create New", "新建...", "新建…", "新建"}')
+    welcome_index = script.index('buttonName in {"Get Started", "开始使用", "Continue", "继续"}')
     open_index = script.index('/usr/bin/open -b com.apple.Photos')
     database_check_index = script.index("for attempt in $(seq 1 60)")
-    assert open_index < create_index < database_check_index
+    assert open_index < create_index < welcome_index < database_check_index
     assert 'keystroke "Photos Library"' in script
     assert "Photos did not create the default library" in script
     assert 'windows of process "Photos"' in script
