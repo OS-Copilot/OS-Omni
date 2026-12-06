@@ -324,6 +324,13 @@ class PhotosInitializer(BaseInitializer):
         which is disabled behind that window and left the SQLite database
         missing. Create New opens a save sheet; explicitly setting its name
         keeps the library at the path used by the evaluator.
+
+        On some images (e.g. a zh-Hans system locale) Photos instead shows the
+        "What's New" welcome window, whose Get Started button creates the
+        default library itself. Create New is preferred when present; the
+        welcome button is the fallback. Labels are matched in English and
+        Simplified Chinese because the sandboxed app ignores the per-app
+        AppleLanguages override written above.
         """
 
         return dedent(
@@ -334,22 +341,39 @@ class PhotosInitializer(BaseInitializer):
             tell application "System Events"
               tell process "Photos"
                 set frontmost to true
-                set didClick to false
-                repeat with buttonName in {"Create New...", "Create New…", "Create New"}
-                  try
-                    if exists button (buttonName as text) of front window then
-                      click button (buttonName as text) of front window
-                      set didClick to true
-                      exit repeat
-                    end if
-                  end try
+                set clickedKind to ""
+                repeat 20 times
+                  repeat with buttonName in {"Create New...", "Create New…", "Create New", "新建...", "新建…", "新建"}
+                    try
+                      if exists button (buttonName as text) of front window then
+                        click button (buttonName as text) of front window
+                        set clickedKind to "create"
+                        exit repeat
+                      end if
+                    end try
+                  end repeat
+                  if clickedKind is "" then
+                    repeat with buttonName in {"Get Started", "开始使用", "Continue", "继续"}
+                      try
+                        if exists button (buttonName as text) of front window then
+                          click button (buttonName as text) of front window
+                          set clickedKind to "welcome"
+                          exit repeat
+                        end if
+                      end try
+                    end repeat
+                  end if
+                  if clickedKind is not "" then exit repeat
+                  delay 0.5
                 end repeat
-                if didClick is false then error "Photos Choose Library window has no Create New button"
+                if clickedKind is "" then error "Photos first-run window has no Create New or Get Started button"
               end tell
-              delay 1
-              keystroke "a" using {command down}
-              keystroke "Photos Library"
-              key code 36
+              if clickedKind is "create" then
+                delay 1
+                keystroke "a" using {command down}
+                keystroke "Photos Library"
+                key code 36
+              end if
             end tell
             APPLESCRIPT
             '''

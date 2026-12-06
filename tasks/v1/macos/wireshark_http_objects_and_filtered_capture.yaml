@@ -62,8 +62,14 @@ init:
       script: |
         set -e
         osascript <<'APPLESCRIPT'
+        tell application "Wireshark" to activate
         tell application "System Events"
           tell process "Wireshark"
+            set frontmost to true
+            repeat 40 times
+              if exists menu bar item "Statistics" of menu bar 1 then exit repeat
+              delay 0.5
+            end repeat
             try
               if exists window "Software Update" then
                 tell window "Software Update"
